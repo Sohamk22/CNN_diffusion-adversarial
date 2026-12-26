@@ -1,0 +1,5 @@
+defense,all attacked accuracy,recovery on joint successes,reference preservation on joint successes,clean accuracy
+No defense,0.230,0.000,1.000,1.000
+Plain purification,0.500,0.400,0.709,0.985
+Guided purification,0.525,0.464,0.827,0.990
+Direct noisy classification,0.760,0.800,NaN,1.000

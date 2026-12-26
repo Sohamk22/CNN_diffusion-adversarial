@@ -1,0 +1,4 @@
+method,targeted success,label preservation,joint success,RMSE
+Unguided,0.021,0.992,0.013,0.171
+FGSM,0.837,0.679,0.517,0.253
+Guided diffusion,0.804,0.742,0.546,0.237
