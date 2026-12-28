@@ -9,29 +9,34 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "Project_Diffusion_Adversarial_Examples.ipynb"
 
+# Cells are found by their metadata id, not by position, so inserting cells does not break the export.
+# "project-reviewed-NNN" is the cell that was at position NNN in the first reviewed notebook.
 FIGURES = {
-    2: ("01-sample-digits",),
-    10: ("02-forward-noise", "03-ddim-reconstruction"),
-    15: ("04-fgsm-sanity-check",),
-    17: ("05-fgsm-strength-comparison",),
-    22: ("06-attack-method-comparison",),
-    25: ("07-diffusion-development-sweep",),
-    27: ("08-target-hit-preserved", "09-target-hit-changed"),
-    41: ("10-blind-audit-grid",),
-    44: ("11-holdout-purification-comparison",),
+    "project-reviewed-002": ("01-sample-digits",),
+    "project-reviewed-010": ("02-forward-noise", "03-ddim-reconstruction"),
+    "project-reviewed-015": ("04-fgsm-sanity-check",),
+    "project-reviewed-017": ("05-fgsm-strength-comparison",),
+    "project-reviewed-022": ("06-attack-method-comparison",),
+    "project-reviewed-025": ("07-diffusion-development-sweep",),
+    "project-reviewed-027": ("08-target-hit-preserved", "09-target-hit-changed"),
+    "project-reviewed-041": ("10-blind-audit-grid",),
+    "project-reviewed-044": ("11-holdout-purification-comparison",),
 }
 
 TABLES = {
-    17: ("development-fgsm",),
-    25: ("development-diffusion",),
-    34: (
+    "project-reviewed-017": ("development-fgsm",),
+    "project-reviewed-025": ("development-diffusion",),
+    "project-reviewed-034": (
         "development-defense-t20-w2",
         "development-defense-t20-w4",
         "development-defense-t30-w2",
         "development-defense-t30-w4",
     ),
-    39: ("holdout-attacks", "holdout-defenses"),
+    "project-reviewed-039": ("holdout-attacks", "holdout-defenses"),
+    "fgsm-defense-code": ("holdout-defenses-fgsm", "holdout-recovery-diffusion-vs-fgsm"),
 }
+
+AUDIT_CELL = "project-reviewed-042"
 
 
 class TableParser(HTMLParser):
@@ -62,8 +67,8 @@ class TableParser(HTMLParser):
             self.row = None
 
 
-def values(cells, index, mime):
-    for output in cells[index]["outputs"]:
+def values(cells, cell_id, mime):
+    for output in cells[cell_id]["outputs"]:
         data = output.get("data", {})
         if mime in data:
             yield "".join(data[mime])
@@ -77,7 +82,7 @@ def write_csv(name, rows):
 def export_audit(cells):
     import ast
 
-    audit_source = "".join(cells[42]["source"])
+    audit_source = "".join(cells[AUDIT_CELL]["source"])
     human_labels = next(
         ast.literal_eval(node.value)
         for node in ast.parse(audit_source).body
@@ -98,14 +103,14 @@ def export_audit(cells):
 
 
 def main():
-    cells = json.loads(NOTEBOOK.read_text())["cells"]
+    cells = {cell["metadata"]["id"]: cell for cell in json.loads(NOTEBOOK.read_text())["cells"]}
     (ROOT / "figures").mkdir(exist_ok=True)
     (ROOT / "results").mkdir(exist_ok=True)
-    for index, names in FIGURES.items():
-        for name, encoded in zip(names, values(cells, index, "image/png"), strict=True):
+    for cell_id, names in FIGURES.items():
+        for name, encoded in zip(names, values(cells, cell_id, "image/png"), strict=True):
             (ROOT / "figures" / f"{name}.png").write_bytes(base64.b64decode(encoded, validate=True))
-    for index, names in TABLES.items():
-        for name, html in zip(names, values(cells, index, "text/html"), strict=True):
+    for cell_id, names in TABLES.items():
+        for name, html in zip(names, values(cells, cell_id, "text/html"), strict=True):
             parser = TableParser()
             parser.feed(html)
             write_csv(name, parser.rows)
