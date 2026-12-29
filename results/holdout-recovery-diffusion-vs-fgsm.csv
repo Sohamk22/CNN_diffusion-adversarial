@@ -1,0 +1,5 @@
+defense,diffusion attack,FGSM attack
+No defense,0.000,0.000
+Plain purification,0.511,0.589
+Guided purification,0.679,0.710
+Direct noisy classification,0.733,0.798
